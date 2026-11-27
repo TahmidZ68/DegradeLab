@@ -209,3 +209,28 @@ def test_reproducible_synthetic_infrastructure_experiment(tmp_path: Path) -> Non
     assert (run1_dir / "experiment_summary.json").exists()
     reloaded = json.loads((run1_dir / "experiment_summary.json").read_text(encoding="utf-8"))
     assert reloaded == res1
+
+
+def test_synthetic_experiment_cpu_baseline_fallback_without_torch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import builtins
+    import sys
+
+    real_import = builtins.__import__
+
+    def _block_torch(name: str, *args: object, **kwargs: object) -> object:
+        if name == "torch" or name.startswith("torch."):
+            raise ImportError("Simulated missing torch for core CI fallback")
+        return real_import(name, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.delitem(sys.modules, "torch", raising=False)
+    monkeypatch.setattr(builtins, "__import__", _block_torch)
+
+    fallback_res = run_benchmark_experiment(tmp_path / "fallback", seed=42, use_pytorch_cnn=True)
+    assert fallback_res["baseline_model"]["name"] == "HandcraftedBaseline"
+    assert fallback_res["evaluated_model"]["name"] == "HandcraftedBaseline"
+    norm = fallback_res["baseline_normalized_metrics"]
+    assert norm["is_official_imagenet_c_mce"] is False
+    assert norm["mean_baseline_normalized_error"] == pytest.approx(1.0)
