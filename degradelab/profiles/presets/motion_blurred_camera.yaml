@@ -1,0 +1,30 @@
+name: motion_blurred_camera
+version: "1.0"
+description: >-
+  Simulated moving or vibrating camera capture dominated by directional linear motion
+  blur with randomized blur orientation, mild shot noise, and standard JPEG compression.
+use_case: >-
+  Testing robustness against camera shake, panning, or fast-moving subjects in handheld
+  and vehicle-mounted cameras.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  6-DoF inertial camera blur simulation.
+seed: 42
+tags:
+  - blur
+  - motion
+  - handheld
+# Ordered from sensor shot noise -> directional exposure smear -> JPEG output encoding.
+pipeline:
+  - corruption: poisson_noise
+    severity: 2
+  - corruption: motion_blur
+    severity: 4
+    params:
+      angle:
+        distribution: uniform
+        low: 0.0
+        high: 360.0
+  - corruption: jpeg_compression
+    severity: 2

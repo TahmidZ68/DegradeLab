@@ -1,0 +1,65 @@
+"""Core architectural primitives for DegradeLab."""
+
+from degradelab.core.base import (
+    BaseCorruption,
+    CorruptionResult,
+    DegradeLabError,
+    DuplicateCorruptionError,
+    InvalidImageError,
+    InvalidParameterError,
+    InvalidSeverityError,
+    PipelineExecutionError,
+    ProfileValidationError,
+    UnknownCorruptionError,
+    restore_image_format,
+    validate_and_normalize_image,
+    validate_severity,
+)
+from degradelab.core.config import (
+    ChoiceParamSpec,
+    CorruptionInfo,
+    CorruptionStepConfig,
+    PipelineConfig,
+    ProcessingMetadata,
+    RandIntParamSpec,
+    ScheduleType,
+    SeveritySpec,
+    TransformationRecord,
+    UniformParamSpec,
+)
+from degradelab.core.pipeline import DegradationPipeline
+from degradelab.core.random import SeedManager, derive_seed, make_generator
+from degradelab.core.registry import CorruptionRegistry, register_corruption, registry
+
+__all__ = [
+    "BaseCorruption",
+    "ChoiceParamSpec",
+    "CorruptionInfo",
+    "CorruptionRegistry",
+    "CorruptionResult",
+    "CorruptionStepConfig",
+    "DegradationPipeline",
+    "DegradeLabError",
+    "DuplicateCorruptionError",
+    "InvalidImageError",
+    "InvalidParameterError",
+    "InvalidSeverityError",
+    "PipelineConfig",
+    "PipelineExecutionError",
+    "ProcessingMetadata",
+    "ProfileValidationError",
+    "RandIntParamSpec",
+    "ScheduleType",
+    "SeedManager",
+    "SeveritySpec",
+    "TransformationRecord",
+    "UniformParamSpec",
+    "UnknownCorruptionError",
+    "derive_seed",
+    "make_generator",
+    "register_corruption",
+    "registry",
+    "restore_image_format",
+    "validate_and_normalize_image",
+    "validate_severity",
+]

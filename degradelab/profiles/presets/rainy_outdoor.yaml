@@ -1,0 +1,28 @@
+name: rainy_outdoor
+version: "1.0"
+description: >-
+  Simulated daytime/overcast outdoor rain conditions combining falling rain streaks,
+  mild optical softening, slight overcast darkening, and camera/subject motion blur.
+use_case: >-
+  Robustness testing for outdoor perception, traffic monitoring, and autonomous driving
+  vision pipelines in rainy weather.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  meteorological or optical simulation.
+seed: 42
+tags:
+  - weather
+  - rain
+  - outdoor
+  - autonomous-driving
+# Ordered from atmospheric rain/veiling -> overcast lighting -> lens softness -> motion.
+pipeline:
+  - corruption: rain
+    severity: 3
+  - corruption: low_light
+    severity: 1
+  - corruption: gaussian_blur
+    severity: 1
+  - corruption: motion_blur
+    severity: 2

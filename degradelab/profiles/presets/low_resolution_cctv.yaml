@@ -1,0 +1,27 @@
+name: low_resolution_cctv
+version: "1.0"
+description: >-
+  Simulated legacy low-resolution CCTV stream with soft optics, severe downscaling,
+  amplifier noise, and aggressive block-artifact JPEG compression.
+use_case: >-
+  Stress-testing recognition models on low-bandwidth, low-pixel-budget legacy security
+  camera feeds.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  camera or codec simulation.
+seed: 42
+tags:
+  - cctv
+  - low-resolution
+  - compression
+# Ordered from optical softness -> spatial downsampling -> electronic noise -> codec.
+pipeline:
+  - corruption: gaussian_blur
+    severity: 2
+  - corruption: resolution_downscale
+    severity: 4
+  - corruption: gaussian_noise
+    severity: 2
+  - corruption: jpeg_compression
+    severity: 5

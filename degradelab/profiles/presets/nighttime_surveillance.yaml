@@ -1,0 +1,33 @@
+name: nighttime_surveillance
+version: "1.0"
+description: >-
+  Simulated nighttime outdoor surveillance camera pipeline combining strong underexposure,
+  low-photon shot and readout noise, slight motion blur, heavy JPEG compression, and
+  reduced spatial resolution.
+use_case: >-
+  Evaluating person/vehicle detection and classification models under dim nighttime CCTV
+  streams.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  camera or sensor simulation.
+seed: 42
+tags:
+  - surveillance
+  - low-light
+  - night
+  - compression
+# Ordered from scene irradiance -> sensor noise -> exposure motion -> codec -> downscale.
+pipeline:
+  - corruption: low_light
+    severity: 4
+  - corruption: poisson_noise
+    severity: 3
+  - corruption: gaussian_noise
+    severity: 3
+  - corruption: motion_blur
+    severity: 2
+  - corruption: jpeg_compression
+    severity: 4
+  - corruption: resolution_downscale
+    severity: 3

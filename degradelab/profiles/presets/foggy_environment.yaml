@@ -1,0 +1,28 @@
+name: foggy_environment
+version: "1.0"
+description: >-
+  Simulated dense atmospheric fog reducing scene contrast via veiling airlight,
+  forward-scattering blur, mild ambient dimming, and light encoding artifacts.
+use_case: >-
+  Evaluating classification and perception robustness under reduced atmospheric visibility
+  and low-contrast outdoor scenes.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  radiative transfer or atmospheric scattering simulation.
+seed: 42
+tags:
+  - weather
+  - fog
+  - atmospheric
+  - outdoor
+# Ordered from atmospheric scattering -> optical scatter blur -> dimming -> encoding.
+pipeline:
+  - corruption: fog
+    severity: 4
+  - corruption: gaussian_blur
+    severity: 2
+  - corruption: low_light
+    severity: 1
+  - corruption: jpeg_compression
+    severity: 2

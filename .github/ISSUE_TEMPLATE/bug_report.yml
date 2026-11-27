@@ -1,0 +1,25 @@
+name: Bug Report
+description: Report a bug, reproducibility discrepancy, or unexpected failure in DegradeLab.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproducible Example
+      description: Include code/CLI command, seed, severity, and input image properties.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `degradelab info` and OS details.
+    validations:
+      required: true

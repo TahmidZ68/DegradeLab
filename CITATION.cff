@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "DegradeLab: Controlled Image Degradation and Computer Vision Robustness Toolkit"
+message: "If you use DegradeLab in your research or engineering workflows, please cite it using the metadata below."
+type: software
+authors:
+  - name: "Tahmid Zoayed"
+version: "0.1.0"
+date-released: "2026-11-27"
+license: "MIT"
+repository-code: "https://github.com/TahmidZ68/DegradeLab"
+keywords:
+  - computer-vision
+  - image-degradation
+  - model-robustness
+  - reproducibility
+  - evaluation
+abstract: >-
+  DegradeLab is a modular, reproducible Python toolkit for generating controlled
+  low-quality images, composing deterministic degradation pipelines and YAML
+  profiles, and systematically evaluating computer vision model robustness.

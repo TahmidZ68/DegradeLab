@@ -1,0 +1,18 @@
+name: Feature or Corruption Request
+description: Propose a new corruption, profile, metric, or evaluation capability.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary & Scientific Motivation
+      description: Describe the proposed capability and why existing corruptions/metrics do not cover it.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: References & Assumptions
+      description: Cite relevant literature or reference implementations and list physical/algorithmic assumptions.
+    validations:
+      required: false

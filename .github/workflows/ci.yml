@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with dev and optional extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,viz]"
+      - name: Run Ruff
+        run: ruff check degradelab tests examples experiments
+      - name: Run strict mypy
+        run: mypy degradelab tests
+
+  test-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+        exclude:
+          - os: windows-latest
+            python-version: "3.11"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install core package and pytest (without PyTorch or Matplotlib)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest pytest-cov
+      - name: Run core tests (verifying optional dependency isolation)
+        run: pytest -k "not test_image_pipeline_and_profile_visualizations and not test_evaluation_report_visualizations_and_exports and not test_pytorch_cpu_evaluation_and_dataset_adapter and not test_06_visualization"
+
+  test-full-optional:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev, viz, and CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,viz]"
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run full pytest suite with coverage
+        run: pytest --cov=degradelab --cov-report=term-missing
+      - name: Run executable examples
+        run: |
+          python examples/01_single_corruption.py
+          python examples/02_pipeline_composition.py
+          python examples/03_profile_application.py
+          python examples/04_dataset_processing.py
+          python examples/05_classification_evaluation.py
+          python examples/06_visualization.py
+          python examples/07_benchmark_validation.py
+
+  build-and-smoke-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Install wheel in fresh directory and smoke-test CLI and imports
+        run: |
+          python -m venv /tmp/fresh_venv
+          /tmp/fresh_venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/fresh_venv/bin/degradelab --version
+          /tmp/fresh_venv/bin/degradelab list profiles
+          /tmp/fresh_venv/bin/python -c "import degradelab; assert len(degradelab.registry) == 34; assert len(degradelab.list_profiles()) == 7"

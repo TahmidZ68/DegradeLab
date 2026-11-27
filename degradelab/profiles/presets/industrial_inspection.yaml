@@ -1,0 +1,27 @@
+name: industrial_inspection
+version: "1.0"
+description: >-
+  Simulated automated optical inspection (AOI) capture under poor factory lighting,
+  elevated sensor gain noise, slight optical defocus/vibration blur, and ROI downscaling.
+use_case: >-
+  Evaluating defect detection and quality-control classifiers when factory illumination
+  or camera focus degrades.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  industrial imaging rig simulation.
+seed: 42
+tags:
+  - industrial
+  - inspection
+  - low-light
+# Ordered from illumination drop -> sensor gain noise -> optical softness -> downscaling.
+pipeline:
+  - corruption: low_light
+    severity: 3
+  - corruption: gaussian_noise
+    severity: 2
+  - corruption: gaussian_blur
+    severity: 2
+  - corruption: resolution_downscale
+    severity: 2

@@ -1,0 +1,28 @@
+name: low_light_mobile
+version: "1.0"
+description: >-
+  Simulated dim indoor or evening smartphone photography combining underexposure,
+  high-ISO photon and readout noise, subtle handshake blur, and mobile JPEG compression.
+use_case: >-
+  Evaluating consumer mobile vision models under dimly lit everyday photography.
+is_approximation: true
+disclaimer: >-
+  Controlled synthetic approximation for robustness research; not a physically validated
+  mobile ISP or multi-frame denoising simulation.
+seed: 42
+tags:
+  - mobile
+  - low-light
+  - photography
+# Ordered from scene underexposure -> photon & sensor noise -> handshake blur -> JPEG save.
+pipeline:
+  - corruption: low_light
+    severity: 3
+  - corruption: poisson_noise
+    severity: 3
+  - corruption: gaussian_noise
+    severity: 2
+  - corruption: motion_blur
+    severity: 1
+  - corruption: jpeg_compression
+    severity: 2
