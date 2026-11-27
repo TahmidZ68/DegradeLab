@@ -95,6 +95,17 @@ def save_image(
         Resolved output ``Path``.
     """
     out_path = Path(path)
+    if out_path.is_dir():
+        raise InvalidImageError(
+            f"Output path is a directory, expected an image file path: '{out_path}'."
+        )
+    suffix = out_path.suffix.lower()
+    if suffix not in SUPPORTED_IMAGE_EXTENSIONS:
+        supported = ", ".join(sorted(SUPPORTED_IMAGE_EXTENSIONS))
+        raise InvalidImageError(
+            f"Unsupported output image format '{suffix or '(none)'}'. "
+            f"Supported formats: {supported}."
+        )
     if out_path.exists() and not overwrite:
         raise FileExistsError(
             f"Refusing to overwrite existing file '{out_path}'. Pass overwrite=True to replace."

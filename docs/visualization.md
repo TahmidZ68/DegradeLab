@@ -1,14 +1,18 @@
 # Visualization Guide
 
-DegradeLab provides an optional Matplotlib-based visualization module (`degradelab.visualization`) for inspecting individual degradations, multi-step pipelines, YAML profiles, and Phase 5 classification evaluation reports.
+DegradeLab provides an optional Matplotlib-based visualization module (`degradelab.visualization`) for inspecting individual degradations, multi-step pipelines, YAML profiles, and classification evaluation reports.
 
 ## Installation
 
-Matplotlib is **optional** and not required by core DegradeLab:
+Matplotlib is **optional** and not required by core DegradeLab. Install from GitHub with the `[viz]` extra (or from a local clone):
 
 ```bash
-pip install "degradelab[viz]"
+python -m pip install "degradelab[viz] @ git+https://github.com/TahmidZ68/DegradeLab.git"
+# Or in a local source checkout:
+python -m pip install -e ".[viz]"
 ```
+
+*(Note: PyPI publication is not yet available.)*
 
 Attempting to call visualization functions without Matplotlib installed raises `OptionalDependencyError` with installation instructions.
 
@@ -64,7 +68,7 @@ plot_profile(image, "nighttime_surveillance", output_path="figures/nighttime_pro
 
 ## Evaluation Report Charts
 
-Visualization helpers consume Phase 5 `EvaluationReport` objects or saved `evaluation_report.json` files directly without recalculating or modifying reported metrics.
+Visualization helpers consume `EvaluationReport` objects or saved `evaluation_report.json` files directly without recalculating or modifying reported metrics.
 
 ```python
 from degradelab.visualization import (

@@ -415,3 +415,181 @@ def build_model(num_classes: int, device: str) -> CallableClassificationAdapter:
     assert report.clean_baseline.metrics is not None
     assert report.clean_baseline.metrics.accuracy == pytest.approx(1.0)
     assert len(report.conditions) == 3
+
+
+def test_cli_usability_edge_cases_and_error_messages(
+    tmp_path: Path,
+    rgb_uint8: np.ndarray,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import builtins
+    from typing import Any
+
+    # 1. File paths containing spaces across apply, dataset process, and eval classification
+    spaced_in = tmp_path / "input with spaces" / "clean image.png"
+    spaced_out = tmp_path / "output with spaces" / "degraded image.png"
+    save_image(rgb_uint8, spaced_in)
+    res_spaces = runner.invoke(
+        app,
+        [
+            "apply",
+            "-i",
+            str(spaced_in),
+            "-o",
+            str(spaced_out),
+            "-c",
+            "gaussian_noise",
+            "-s",
+            "2",
+            "--seed",
+            "42",
+        ],
+    )
+    assert res_spaces.exit_code == 0
+    assert spaced_out.exists()
+
+    # 2. Invalid severity values fail cleanly
+    bad_sev_apply = runner.invoke(
+        app,
+        [
+            "apply",
+            "-i",
+            str(spaced_in),
+            "-o",
+            str(tmp_path / "s6.png"),
+            "-c",
+            "gaussian_noise",
+            "-s",
+            "6",
+        ],
+    )
+    assert bad_sev_apply.exit_code != 0
+
+    bad_sev_eval = runner.invoke(
+        app,
+        [
+            "eval",
+            "classification",
+            "-d",
+            str(tmp_path),
+            "-o",
+            str(tmp_path / "e_out"),
+            "-m",
+            "python:x:y",
+            "-s",
+            "0",
+        ],
+    )
+    assert bad_sev_eval.exit_code == 1
+    assert "between 1 and 5" in bad_sev_eval.output
+
+    # 3. Unsupported output extension & directory-vs-file mismatches fail without traceback
+    bad_ext = runner.invoke(
+        app,
+        [
+            "apply",
+            "-i",
+            str(spaced_in),
+            "-o",
+            str(tmp_path / "bad_out.xyz"),
+            "-c",
+            "gaussian_noise",
+            "-s",
+            "2",
+        ],
+    )
+    assert bad_ext.exit_code == 1
+    assert bad_ext.exception is None or isinstance(bad_ext.exception, SystemExit)
+    assert "Unsupported output image format" in bad_ext.output
+
+    dir_as_in = runner.invoke(
+        app,
+        [
+            "apply",
+            "-i",
+            str(tmp_path / "input with spaces"),
+            "-o",
+            str(tmp_path / "x.png"),
+            "-c",
+            "gaussian_noise",
+        ],
+    )
+    assert dir_as_in.exit_code == 1
+    assert "directory, not an image file" in dir_as_in.output
+
+    # 4. Unsupported-only / empty dataset warns cleanly with zero traceback
+    unsup_dir = tmp_path / "unsupported_only"
+    unsup_dir.mkdir()
+    (unsup_dir / "notes.txt").write_text("not an image", encoding="utf-8")
+    unsup_res = runner.invoke(
+        app,
+        [
+            "dataset",
+            "process",
+            "-i",
+            str(unsup_dir),
+            "-o",
+            str(tmp_path / "unsup_out"),
+            "-c",
+            "gaussian_noise",
+            "-s",
+            "2",
+        ],
+    )
+    assert unsup_res.exit_code == 0
+    assert "Supported formats:" in unsup_res.output
+
+    # 5. Missing optional dependency reports actionable install hint cleanly
+    real_import = builtins.__import__
+
+    def _block_torch(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "torch" or name.startswith("torch."):
+            raise ImportError("Simulated missing torch")
+        return real_import(name, *args, **kwargs)
+
+    ds_dir = tmp_path / "cls ds with spaces"
+    save_image(rgb_uint8, ds_dir / "c0" / "a.png")
+    save_image(rgb_uint8, ds_dir / "c1" / "b.png")
+    monkeypatch.delitem(sys.modules, "torch", raising=False)
+    monkeypatch.setattr(builtins, "__import__", _block_torch)
+    missing_tv = runner.invoke(
+        app,
+        [
+            "eval",
+            "classification",
+            "-d",
+            str(ds_dir),
+            "-o",
+            str(tmp_path / "tv_out"),
+            "-m",
+            "torchvision:resnet18",
+        ],
+    )
+    assert missing_tv.exit_code == 1
+    assert "degradelab[torch]" in missing_tv.output
+
+    # 6. Simulated PermissionError produces clean CLI failure instead of unhandled traceback
+    import importlib
+
+    cli_mod = importlib.import_module("degradelab.cli.app")
+
+    def _deny_save(*_args: Any, **_kwargs: Any) -> Path:
+        raise PermissionError("Simulated read-only destination")
+
+    monkeypatch.setattr(cli_mod, "save_image", _deny_save)
+    perm_res = runner.invoke(
+        app,
+        [
+            "apply",
+            "-i",
+            str(spaced_in),
+            "-o",
+            str(tmp_path / "perm.png"),
+            "-c",
+            "gaussian_noise",
+            "-s",
+            "2",
+        ],
+    )
+    assert perm_res.exit_code == 1
+    assert "Simulated read-only destination" in perm_res.output

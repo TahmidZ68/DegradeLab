@@ -60,7 +60,7 @@ Zero-difference numerical claims are strictly scoped to deterministic corruption
 
 ## 3. Synthetic CPU Infrastructure Experiment & Limitations
 
-The runnable demonstration in [robustness_benchmark_experiment.py](file:///C:/Users/Md%20Tahmid%20Zoayed/.gemini/antigravity/scratch/degradelab/experiments/robustness_benchmark_experiment.py) is explicitly a **synthetic software infrastructure test** verifying deterministic split generation, isolated registry evaluation, and `BaselineNormalizedErrorResult` reporting on CPU. **It is not a real-world or official ImageNet-C robustness benchmark, and no general claims about CNN or baseline robustness may be drawn from its numbers.**
+The runnable demonstration in [robustness_benchmark_experiment.py](../experiments/robustness_benchmark_experiment.py) is explicitly a **synthetic software infrastructure test** verifying deterministic split generation, isolated registry evaluation, and `BaselineNormalizedErrorResult` reporting on CPU. **It is not a real-world or official ImageNet-C robustness benchmark, and no general claims about CNN or baseline robustness may be drawn from its numbers.**
 
 Key documented limitations:
 1. **Small evaluation set:** Only `30` held-out evaluation images (`10` per class), causing quantized `1/30` accuracy steps and high finite-sample variance.

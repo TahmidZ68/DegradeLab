@@ -33,7 +33,7 @@ Every `apply_with_metadata`, `DegradationPipeline.apply_with_metadata`, `process
   - `image_id`, `original_shape`, `original_dtype`, `output_shape`, `output_dtype`
   - `base_seed`, `image_seed`, `library_version`, `timestamp_utc`
   - `pipeline_name`, `pipeline_config`
-  - `transformations`: ordered list of `TransformationRecord` entries containing `step_index`, `corruption`, `category`, `severity`, **actual sampled `params`**, `seed`, and `schedule_type` (`"degradelab"`).
+  - `transformations`: ordered list of `TransformationRecord` entries containing `step_index`, `corruption`, `category`, `severity`, **actual sampled `params`**, `seed`, and `schedule_type` (`"degradelab"`, `"benchmark_imagenet_c"`, `"benchmark_cifar_c"`, or `"experimental"`).
 - **Datasets (`manifest.json` / `DatasetManifest`):**
   - Stores `base_seed`, serialized `pipeline_config`, per-entry `image_id`, `image_seed`, `status`, `transformations`, `error`, and `package_version`.
 - **Evaluation (`evaluation_report.json` / `EvaluationReport`):**
@@ -67,10 +67,30 @@ For strict bit-exact archival across machines, pin exact dependency versions and
 
 ---
 
-## 4. Scientific Methodology Note
+## 4. Scientific Methodology & System Boundaries
 
 > **Important:** Synthetic image degradations are controlled experimental probes, **not** physically validated replacements for real-world environmental captures.
 
-- **Approximation status:** All 34 built-in corruptions and all 7 YAML profiles (`is_approximation: true`) are screen-space/2D mathematical approximations. Real cameras involve RAW Bayer demosaicing, ISP tone mapping, 3D scene depth, lens optical aberrations, and sensor-specific thermal/readout physics not modeled here.
-- **No unverified benchmark claims:** DegradeLab uses `schedule_type="degradelab"` schedules and reports `benchmark_compatible: false` in evaluation reports. Do not report DegradeLab aggregate accuracy drops as ImageNet-C or CIFAR-10-C `mCE` scores without implementing and validating the exact reference protocol.
-- **Clean vs. corrupted separation:** Evaluation protocols must keep training augmentation strictly separate from test-time corruption sweeps and apply identical preprocessing (`PreprocessingConfig`) to clean and degraded samples.
+- **Distinguishing schedule regimes:**
+  1. **DegradeLab-native (`schedule_type="degradelab"`):** Default `degradelab.registry` (`34` corruptions) and all `7` built-in YAML profiles (`is_approximation: true`). Designed for reproducible robustness exploration rather than exact external benchmark score replication.
+  2. **Benchmark-compatible (`schedule_type="benchmark_imagenet_c"` / `"benchmark_cifar_c"`):** Isolated in `degradelab.benchmarks` (`imagenet_c_registry` covering `9` of `15` primary ImageNet-C corruptions + `1` validation corruption `speckle_noise`; `cifar_c_registry` covering `2` CIFAR-C entries). Exact numerical matching (`MAE <= 1e-6`) applies only to deterministic entries tested in [validation_methodology.md](validation_methodology.md).
+  3. **Experimental (`schedule_type="experimental"`):** Reserved for custom research schedules.
+- **Physical approximation status:** Simulated `rain`, `fog`, `snow`, `frost`, `shadow_simulation`, `lens_flare`, and `sensor_noise` are screen-space/2D approximations; real cameras involve RAW Bayer demosaicing, ISP tone mapping, 3D scene depth, and lens optics not simulated here.
+- **What DegradeLab does NOT do:**
+  - DegradeLab is **not** an image enhancement, denoising, or restoration model.
+  - DegradeLab does **not** automatically train computer vision models or guarantee real-world deployment robustness.
+  - Currently only **classification** evaluation (`ClassificationEvaluator` / `degradelab eval classification`) is fully implemented; detection, segmentation, and restoration exist only as extensible report/config contracts (`TaskType`).
+  - PyTorch (`PyTorchClassificationAdapter`) and Torchvision (`load_torchvision_classifier`) integrations require optional `[torch]` installation; only CPU PyTorch evaluation is exercised in automated CI.
+- **Metric hygiene:** Custom dataset baseline comparisons (`compute_mean_baseline_normalized_error`) must never be presented as official ImageNet-C `mCE` (`compute_official_imagenet_c_mce`), which requires all `15` primary ImageNet-C evaluation corruptions and published AlexNet reference denominators.
+
+---
+
+## 5. Research Protocol: Train/Test Separation & Leakage Prevention
+
+To avoid optimistic robustness estimates or accidental data leakage when benchmarking vision models:
+
+1. **Strictly separate training and evaluation splits:** Never run `EvaluationRunner` on images used to fit model weights or normalization statistics. Store clean training and held-out validation/test directories separately.
+2. **Isolate training augmentations from test-time sweeps:** Keep training data augmentation independent of held-out evaluation corruptions and use independent random seeds (e.g., `seed_train` vs. `seed_eval`) when generating synthetic datasets.
+3. **Evaluate clean vs. corrupted under identical preprocessing:** Always run clean baseline and degraded conditions through the same `PreprocessingConfig` (`target_size`, `color_mode`, `mean`, `std`, `channel_order`).
+4. **Report per-corruption and per-severity curves alongside aggregates:** `mean_corrupted_accuracy` and `mCE` can mask catastrophic failure at severity `5` or collapse on a single corruption; archive `evaluation_report.json`, `conditions_summary.csv`, confusion matrices, and `manifest.json` together.
+5. **Acknowledge synthetic dataset limitations:** Small or synthetic evaluation sets validate evaluation code paths, not out-of-distribution generalization on natural photography.

@@ -9,14 +9,15 @@ git clone https://github.com/TahmidZ68/DegradeLab.git
 cd DegradeLab
 python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
-# Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev,viz]"
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev,viz]"
 ```
 
-Optional PyTorch CPU support for running PyTorch integration tests:
+Optional CPU PyTorch support for running PyTorch integration tests:
 
 ```bash
-pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
 ## Quality Checks

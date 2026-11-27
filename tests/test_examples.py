@@ -32,12 +32,19 @@ def test_core_examples_execute_cleanly(script_name: str) -> None:
     assert proc.returncode == 0, f"{script_name} failed:\n{proc.stderr}"
 
 
-def test_06_visualization_example_executes_cleanly() -> None:
+@pytest.mark.parametrize(
+    "script_name",
+    [
+        "06_visualization.py",
+        "08_visual_demonstration.py",
+    ],
+)
+def test_06_visualization_example_executes_cleanly(script_name: str) -> None:
     pytest.importorskip("matplotlib")
     proc = subprocess.run(
-        [sys.executable, str(EXAMPLES_DIR / "06_visualization.py")],
+        [sys.executable, str(EXAMPLES_DIR / script_name)],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert proc.returncode == 0, f"06_visualization.py failed:\n{proc.stderr}"
+    assert proc.returncode == 0, f"{script_name} failed:\n{proc.stderr}"

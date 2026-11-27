@@ -68,6 +68,7 @@ jobs:
           python examples/05_classification_evaluation.py
           python examples/06_visualization.py
           python examples/07_benchmark_validation.py
+          python examples/08_visual_demonstration.py
 
   build-and-smoke-install:
     runs-on: ubuntu-latest

@@ -13,6 +13,7 @@ from typing import Any
 import typer
 import yaml
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
 from rich.table import Table
@@ -89,7 +90,7 @@ def _stderr() -> Console:
 
 
 def _fail(message: str, *, code: int = 1) -> None:
-    _stderr().print(f"[bold red]Error:[/bold red] {message}")
+    _stderr().print(f"[bold red]Error:[/bold red] {escape(message)}")
     raise typer.Exit(code=code)
 
 
@@ -285,8 +286,18 @@ def apply_cmd(
       degradelab apply -i sample.png -o out.png -c gaussian_noise -s 3 --seed 42
     """
     console = _stdout()
-    if not input_path.exists() or not input_path.is_file():
+    if not input_path.exists():
         _fail(f"Input image file not found: {input_path}")
+    if input_path.is_dir():
+        _fail(
+            f"Input path is a directory, not an image file: {input_path}. "
+            "Use 'degradelab dataset process' or 'degradelab profile apply' for directories."
+        )
+    if output_path.exists() and output_path.is_dir():
+        _fail(
+            f"Output path is a directory, not an image file: {output_path}. "
+            "Provide an output filename such as 'output.png'."
+        )
     if output_path.resolve() == input_path.resolve():
         _fail("Output path cannot match input path; source images must not be overwritten.")
     if output_path.exists() and not overwrite:
@@ -311,7 +322,7 @@ def apply_cmd(
                 metadata_path_for_image(saved_path, format="json"),
                 overwrite=overwrite,
             )
-    except (DegradeLabError, FileExistsError, ValueError) as exc:
+    except (DegradeLabError, FileExistsError, OSError, ValueError) as exc:
         _fail(str(exc))
 
     record = result.metadata.transformations[0]
@@ -399,6 +410,16 @@ def _run_dataset_with_progress(
     _render_dataset_summary(console, manifest)
     if manifest.summary.total_discovered == 0:
         console.print("[yellow]Warning:[/yellow] No files were discovered in the input directory.")
+    elif (
+        manifest.summary.processed == 0
+        and manifest.summary.skipped_unsupported > 0
+        and not dry_run
+    ):
+        supported = ", ".join(sorted(SUPPORTED_IMAGE_EXTENSIONS))
+        console.print(
+            f"[yellow]Warning:[/yellow] No supported image files were processed. "
+            f"Supported formats: {supported}"
+        )
     if not dry_run:
         resolved_manifest = (
             manifest_path if manifest_path is not None else (output_dir / "manifest.json")
@@ -432,7 +453,7 @@ def profile_inspect_cmd(
     console = _stdout()
     try:
         profile = load_profile(name_or_path)
-    except (DegradeLabError, FileNotFoundError) as exc:
+    except (DegradeLabError, FileNotFoundError, OSError) as exc:
         _fail(str(exc))
 
     if json_output:
@@ -539,10 +560,14 @@ def profile_apply_cmd(
 
     try:
         pipeline = DegradationPipeline(profile=name_or_path, seed=seed)
-    except (DegradeLabError, FileNotFoundError) as exc:
+    except (DegradeLabError, FileNotFoundError, OSError) as exc:
         _fail(str(exc))
 
     if input_path.is_dir():
+        if output_path.exists() and output_path.is_file():
+            _fail(
+                f"Output path exists as a file, expected a directory: {output_path}"
+            )
         try:
             _run_dataset_with_progress(
                 input_dir=input_path,
@@ -557,10 +582,15 @@ def profile_apply_cmd(
                 quality=quality,
                 fail_on_error=fail_on_error,
             )
-        except (DegradeLabError, FileNotFoundError, ValueError) as exc:
+        except (DegradeLabError, FileNotFoundError, OSError, ValueError) as exc:
             _fail(str(exc))
         return
 
+    if output_path.exists() and output_path.is_dir():
+        _fail(
+            f"Output path is a directory, expected an image file path: {output_path}. "
+            "Provide an output filename such as 'output.png'."
+        )
     if output_path.resolve() == input_path.resolve():
         _fail("Output path cannot match input path; source images must not be overwritten.")
     if output_path.exists() and not overwrite:
@@ -582,7 +612,7 @@ def profile_apply_cmd(
                 metadata_path_for_image(saved_path, format="json"),
                 overwrite=overwrite,
             )
-    except (DegradeLabError, FileExistsError, ValueError) as exc:
+    except (DegradeLabError, FileExistsError, OSError, ValueError) as exc:
         _fail(str(exc))
 
     console.print(
@@ -693,6 +723,9 @@ def dataset_process_cmd(
             "Specify exactly one of --corruption, --profile, or --pipeline."
         )
 
+    if output_dir.exists() and output_dir.is_file():
+        _fail(f"Output path exists as a file, expected a directory: {output_dir}")
+
     try:
         if corruption is not None:
             pipeline = DegradationPipeline([(corruption, severity)], seed=seed)
@@ -723,7 +756,7 @@ def dataset_process_cmd(
             quality=quality,
             fail_on_error=fail_on_error,
         )
-    except (DegradeLabError, FileNotFoundError, ValueError) as exc:
+    except (DegradeLabError, FileNotFoundError, OSError, ValueError) as exc:
         _fail(str(exc))
 
 
@@ -847,9 +880,13 @@ def _parse_severities_arg(items: list[str] | None) -> list[int]:
             if not stripped:
                 continue
             try:
-                result.append(int(stripped))
+                sev_val = int(stripped)
             except ValueError:
                 _fail(f"Invalid severity '{stripped}'. Expected integers in 1..5.")
+                raise AssertionError from None
+            if sev_val < 1 or sev_val > 5:
+                _fail(f"Invalid severity '{sev_val}'. Severity levels must be between 1 and 5.")
+            result.append(sev_val)
     return result
 
 
@@ -885,6 +922,11 @@ def _load_model_from_spec(
                 "Example: 'python:my_module:build_model'."
             )
         mod_ref, attr_name = target.rsplit(":", 1)
+        if len(mod_ref) == 1 and mod_ref.isalpha():
+            _fail(
+                "Missing ':<attr>' in Windows --model path. "
+                "Expected 'python:<file_path.py>:<callable>'."
+            )
         if mod_ref.endswith(".py") or Path(mod_ref).exists():
             mod_path = Path(mod_ref)
             if not mod_path.exists():
@@ -894,11 +936,15 @@ def _load_model_from_spec(
                 _fail(f"Unable to load Python module from '{mod_path}'.")
             assert spec is not None and spec.loader is not None
             module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
+            try:
+                spec.loader.exec_module(module)
+            except Exception as exc:
+                _fail(f"Failed to execute model module '{mod_path}': {exc}")
+                raise AssertionError from exc
         else:
             try:
                 module = importlib.import_module(mod_ref)
-            except ImportError as exc:
+            except Exception as exc:
                 _fail(f"Could not import model module '{mod_ref}': {exc}")
                 raise AssertionError from exc
 
@@ -1165,7 +1211,15 @@ def eval_classification_cmd(
         )
         runner = EvaluationRunner(cfg, adapter)
         report = runner.run()
-    except (DegradeLabError, FileExistsError, FileNotFoundError, ValueError) as exc:
+    except (
+        DegradeLabError,
+        FileExistsError,
+        FileNotFoundError,
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+        json.JSONDecodeError,
+    ) as exc:
         _fail(str(exc))
 
     _render_eval_summary(console, report)

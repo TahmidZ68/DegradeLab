@@ -2,7 +2,7 @@
 
 DegradeLab currently registers **34 deterministic/seeded corruptions** across **7 categories** (`noise`, `blur`, `lighting`, `weather`, `digital`, `spatial`, `resolution`).
 
-> **Benchmark Compatibility Notice:** All built-in corruptions currently use `schedule_type="degradelab"` calibrated parameter schedules. Several implementations are conceptually inspired by published literature (e.g., Hendrycks & Dietterich 2019, Simard et al. 2003, Foi et al. 2008), which is cited for transparency; **they do not claim exact ImageNet-C parameter/protocol compatibility** unless explicitly validated in a future benchmark module.
+> **Benchmark Compatibility & Scope Notice:** The `34` built-in corruptions in `degradelab.registry` use `schedule_type="degradelab"` parameter schedules and are controlled 2D/screen-space synthetic approximations—not physically validated camera ISP or radiative transfer simulations. Dedicated reference-compatible implementations for verified ImageNet-C (`9` of `15` primary evaluation corruptions plus `1` validation corruption `speckle_noise`) and CIFAR-10-C/CIFAR-100-C (`2` entries) schedules are isolated in `degradelab.benchmarks`. See [benchmark_compatibility.md](benchmark_compatibility.md) and [validation_methodology.md](validation_methodology.md) for exact compatibility classifications and numerical validation scope.
 
 ---
 
