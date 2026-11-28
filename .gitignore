@@ -28,6 +28,7 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# Experiment outputs
+# Experiment outputs and staged datasets
+data/
 experiments/runs/
 outputs/

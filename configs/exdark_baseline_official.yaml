@@ -1,0 +1,65 @@
+experiment_name: phase2_fasterrcnn_exdark_official_baseline
+output_dir: experiments/runs/phase2_exdark_official_baseline
+seed: 42
+deterministic: true
+device: auto
+overwrite: false
+
+dataset:
+  train_images_dir: data/ExDark/ExDark
+  train_annotations: experiments/runs/exdark_audit/coco_splits/train.json
+  val_images_dir: data/ExDark/ExDark
+  val_annotations: experiments/runs/exdark_audit/coco_splits/val.json
+  include_crowd: false
+  min_box_area: 1.0
+
+transforms:
+  horizontal_flip_prob: 0.5
+  resize_to: null
+  allow_geometric_degradations: false
+
+degradation:
+  enabled: false
+  profile: null
+  steps: []
+  apply_to_train: false
+  apply_to_val: true
+  seed_offset: 0
+
+model:
+  architecture: fasterrcnn_resnet50_fpn_v2
+  pretrained: true
+  pretrained_backbone: true
+  trainable_backbone_layers: 3
+  num_classes: 13
+  preserve_coco_head_if_compatible: false
+  min_size: 800
+  max_size: 1333
+  box_score_thresh: 0.05
+  box_nms_thresh: 0.5
+  box_detections_per_img: 100
+
+optimizer:
+  name: sgd
+  lr: 0.005
+  momentum: 0.9
+  weight_decay: 0.0005
+
+scheduler:
+  name: step_lr
+  step_size: 4
+  gamma: 0.1
+  warmup_iters: 250
+  warmup_factor: 0.001
+
+training:
+  epochs: 12
+  batch_size: 4
+  eval_batch_size: 4
+  num_workers: 2
+  grad_clip_norm: 10.0
+  use_amp: true
+  eval_every_n_epochs: 1
+  log_every_n_steps: 25
+  save_best_metric: AP
+  resume_from: null

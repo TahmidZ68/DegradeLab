@@ -1,0 +1,22 @@
+benchmark_name: exdark_low_light_benchmark
+exdark_root: data/ExDark
+images_dir: null
+annotations_dir: null
+imageclasslist_path: null
+output_dir: experiments/runs/exdark_audit
+
+# Label space options:
+# - "exdark": native 12 classes (1..12 + background 0 -> 13 classes)
+# - "coco": mapped to Torchvision COCO 91-slot IDs for pretrained zero-shot evaluation
+label_space: exdark
+exclude_ambiguous_classes: false
+include_ignore_boxes: false
+min_box_area: 1.0
+
+# Split strategy options: "official" (imageclasslist.txt col 5: 3000/1800/2563) or "stratified"
+split_strategy: official
+split_ratios: [0.7, 0.15, 0.15]
+split_seed: 42
+export_coco_splits: true
+max_visualization_samples: 6
+overwrite: true

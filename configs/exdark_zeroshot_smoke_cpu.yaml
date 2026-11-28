@@ -1,0 +1,28 @@
+experiment_name: phase2a_zeroshot_smoke_cpu
+split_source: official
+split_name: test
+images_dir: data/ExDark/ExDark
+annotations_json: experiments/runs/exdark_audit/coco_splits/test.json
+exdark_root: data/ExDark
+output_dir: experiments/runs/phase2a_zeroshot_smoke_cpu
+class_scope: both
+annotation_geometry: both
+model:
+  architecture: fasterrcnn_resnet50_fpn_v2
+  pretrained: true
+  pretrained_backbone: true
+  num_classes: 91
+  preserve_coco_head_if_compatible: true
+  min_size: 800
+  max_size: 1333
+  box_score_thresh: 0.05
+  box_nms_thresh: 0.5
+  box_detections_per_img: 100
+batch_size: 2
+num_workers: 0
+device: cpu
+seed: 42
+max_images: 12
+subset_seed: 42
+save_predictions: true
+overwrite: true

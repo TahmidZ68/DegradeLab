@@ -1,0 +1,71 @@
+experiment_name: milestone01_photometric_eval_example
+output_dir: experiments/runs/milestone01_photometric_eval
+seed: 42
+deterministic: true
+device: auto
+overwrite: true
+
+dataset:
+  train_images_dir: data/coco/train2017
+  train_annotations: data/coco/annotations/instances_train2017.json
+  val_images_dir: data/coco/val2017
+  val_annotations: data/coco/annotations/instances_val2017.json
+  include_crowd: false
+  min_box_area: 1.0
+
+transforms:
+  horizontal_flip_prob: 0.5
+  resize_to: null
+  # Geometric/spatial corruptions remain disabled until box warping is validated.
+  allow_geometric_degradations: false
+
+degradation:
+  enabled: true
+  # Applies DegradeLab photometric corruptions deterministically per image_id.
+  steps:
+    - corruption: low_light
+      severity: 3
+    - corruption: gaussian_noise
+      severity: 2
+    - corruption: jpeg_compression
+      severity: 3
+  apply_to_train: false
+  apply_to_val: true
+  seed_offset: 1000
+
+model:
+  architecture: fasterrcnn_resnet50_fpn_v2
+  pretrained: true
+  pretrained_backbone: true
+  num_classes: null
+  preserve_coco_head_if_compatible: true
+  min_size: 800
+  max_size: 1333
+  box_score_thresh: 0.05
+  box_nms_thresh: 0.5
+  box_detections_per_img: 100
+
+optimizer:
+  name: sgd
+  lr: 0.005
+  momentum: 0.9
+  weight_decay: 0.0005
+
+scheduler:
+  name: step_lr
+  step_size: 4
+  gamma: 0.1
+  warmup_iters: 0
+  warmup_factor: 0.001
+
+training:
+  epochs: 1
+  batch_size: 2
+  eval_batch_size: 2
+  num_workers: 0
+  grad_clip_norm: 10.0
+  use_amp: false
+  eval_every_n_epochs: 1
+  log_every_n_steps: 10
+  save_best_metric: AP
+  resume_from: null

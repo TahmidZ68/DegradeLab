@@ -49,6 +49,11 @@ torch = [
     "torch>=2.1",
     "torchvision>=0.16",
 ]
+detection = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "pycocotools>=2.0.7",
+]
 viz = [
     "matplotlib>=3.8",
 ]
@@ -71,6 +76,7 @@ dev = [
 all = [
     "torch>=2.1",
     "torchvision>=0.16",
+    "pycocotools>=2.0.7",
     "matplotlib>=3.8",
     "pandas>=2.1",
 ]
@@ -115,5 +121,5 @@ disallow_untyped_defs = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["cv2.*", "matplotlib.*", "scipy.*", "torch.*", "torchvision.*"]
+module = ["cv2.*", "matplotlib.*", "pycocotools.*", "scipy.*", "torch.*", "torchvision.*"]
 ignore_missing_imports = true

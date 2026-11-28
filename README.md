@@ -127,6 +127,7 @@ python -m pip install -e ".[dev,viz]"
 | Extra | Packages Included | Purpose |
 | :--- | :--- | :--- |
 | `[torch]` | `torch>=2.1`, `torchvision>=0.16` | `PyTorchClassificationAdapter`, `create_torch_dataset`, `load_torchvision_classifier` |
+| `[detection]` | `torch>=2.1`, `torchvision>=0.16`, `pycocotools>=2.0.7` | Milestone 01 Faster R-CNN COCO object detection baseline (`degradelab.detection`) |
 | `[viz]` | `matplotlib>=3.8` | Headless PNG/SVG comparison grids and evaluation plots (`degradelab.visualization`) |
 | `[eval]` | `pandas>=2.1` | Optional tabular inspection of CSV outputs |
 | `[integrations]` | `albumentations>=1.4`, `kornia>=0.7` | Optional external augmentation ecosystem extras |
@@ -326,6 +327,8 @@ DegradeLab strictly separates its native schedules (`degradelab.registry`) from 
 - [Visualization Guide](docs/visualization.md) — Plotting helpers for grids, pipelines, profiles, and evaluation reports
 - [Benchmark Compatibility Matrix](docs/benchmark_compatibility.md) — Full 34-corruption audit vs. Hendrycks & Dietterich (ICLR 2019)
 - [Validation & Metric Methodology](docs/validation_methodology.md) — Deterministic/statistical validation regimes, `mCE` vs. custom baseline errors, and synthetic experiment limits
+- [Object Detection Baseline (Milestone 01)](docs/detection_baseline.md) — Modular Faster R-CNN COCO training, evaluation (`AP`/`AP50`/`AP75`), and photometric degradation setup
+- [ExDark Benchmark Integration (Milestone 02A)](docs/exdark_benchmark.md) — Official ExDark `bbGt` parser, COCO taxonomy mapping, stratified splits, audit, and visualizations
 
 ### Runnable Examples (`examples/` & `experiments/`)
 
@@ -340,6 +343,9 @@ DegradeLab strictly separates its native schedules (`degradelab.registry`) from 
 | [07_benchmark_validation.py](examples/07_benchmark_validation.py) | Running benchmark audit, deterministic checks, and noise moment checks | None (Core) |
 | [08_visual_demonstration.py](examples/08_visual_demonstration.py) | Regenerating all PNG/SVG visual assets under `docs/demo-assets/` | `[viz]` (Matplotlib) |
 | [robustness_benchmark_experiment.py](experiments/robustness_benchmark_experiment.py) | Synthetic CPU CNN vs. gradient baseline infrastructure demo | Optional `[torch]` (falls back cleanly to CPU NumPy baseline) |
+| [detection_baseline.py](experiments/detection_baseline.py) | Milestone 01 Faster R-CNN COCO detection baseline & CPU smoke runner | `[detection]` (`torch`, `torchvision`, `pycocotools`) |
+| [exdark_audit.py](experiments/exdark_audit.py) | Milestone 02A ExDark dataset audit, COCO mapping report & split exporter | Core + `[detection]` |
+| [exdark_visualize.py](experiments/exdark_visualize.py) | Milestone 02A ExDark bounding-box, lighting, class & box visualizations | `[viz]` (Matplotlib) |
 
 ---
 
@@ -352,6 +358,7 @@ degradelab/
 ├── profiles/        # YAML DegradationProfile loader/validator + 7 built-in presets
 ├── datasets/        # Non-destructive recursive dataset processor & manifest schema
 ├── evaluation/      # Task-agnostic Evaluator, ClassificationEvaluator, EvaluationRunner, JSON/CSV reports
+├── detection/       # Milestone 01 Faster R-CNN COCO dataset, transforms, training, and evaluation
 ├── metrics/         # Explicit NumPy classification, custom-baseline, and official ImageNet-C mCE metrics
 ├── benchmarks/      # Compatibility audit matrix, validation suites, ImageNet-C & CIFAR-C registries
 ├── integrations/    # Optional lazy-imported PyTorch & Torchvision adapters
