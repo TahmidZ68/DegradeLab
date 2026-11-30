@@ -107,6 +107,12 @@ def _capture_rng_state(torch_mod: Any) -> dict[str, Any]:
     }
 
 
+def _normalize_cpu_rng_tensor(torch_mod: Any, state: Any) -> Any:
+    if hasattr(state, "detach"):
+        return state.detach().to(device="cpu", dtype=torch_mod.uint8)
+    return state
+
+
 def _restore_rng_state(torch_mod: Any, rng_state: Mapping[str, Any] | None) -> None:
     if not rng_state:
         return
@@ -115,9 +121,17 @@ def _restore_rng_state(torch_mod: Any, rng_state: Mapping[str, Any] | None) -> N
     if rng_state.get("numpy") is not None:
         np.random.set_state(rng_state["numpy"])
     if rng_state.get("torch") is not None:
-        torch_mod.set_rng_state(rng_state["torch"])
+        torch_mod.set_rng_state(_normalize_cpu_rng_tensor(torch_mod, rng_state["torch"]))
     if rng_state.get("cuda") is not None and torch_mod.cuda.is_available():
-        torch_mod.cuda.set_rng_state_all(rng_state["cuda"])
+        cuda_states = [
+            _normalize_cpu_rng_tensor(torch_mod, state) for state in rng_state["cuda"]
+        ]
+        device_count = int(torch_mod.cuda.device_count())
+        if len(cuda_states) == device_count:
+            torch_mod.cuda.set_rng_state_all(cuda_states)
+        else:
+            for dev_idx, state in enumerate(cuda_states[:device_count]):
+                torch_mod.cuda.set_rng_state(state, device=dev_idx)
 
 
 def save_checkpoint(
@@ -179,7 +193,7 @@ def load_checkpoint(
 
     checkpoint: dict[str, Any] = torch_mod.load(
         ckpt_path,
-        map_location=detector.device,
+        map_location="cpu",
         weights_only=False,
     )
     detector.load_state_dict(checkpoint["model_state_dict"], strict=strict)

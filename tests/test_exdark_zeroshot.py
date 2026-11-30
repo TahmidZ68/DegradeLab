@@ -461,3 +461,52 @@ def test_track2b_resumable_checkpoint_rng_best_metric_and_eval_annotations(tmp_p
     )
     assert (test_out / "baseline_summary.json").exists()
     assert test_summary["history"][0]["mode"] == "eval_only"
+
+
+def test_load_checkpoint_uses_cpu_map_location_and_normalizes_rng_state(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from degradelab.detection.engine import _restore_rng_state, load_checkpoint
+
+    class _FakeDetector:
+        def __init__(self) -> None:
+            self.device = torch.device("cuda:0")
+            self.loaded: dict[str, Any] | None = None
+
+        def load_state_dict(self, state_dict: dict[str, Any], *, strict: bool = True) -> None:
+            del strict
+            self.loaded = state_dict
+
+    ckpt_path = tmp_path / "dummy_ckpt.pt"
+    rng_tensor = torch.get_rng_state()
+    torch.save(
+        {
+            "model_state_dict": {"weight": torch.tensor([1.0])},
+            "rng_state": {
+                "python": None,
+                "numpy": None,
+                "torch": rng_tensor.to(dtype=torch.int32),
+                "cuda": None,
+            },
+        },
+        ckpt_path,
+    )
+
+    seen_map_locations: list[Any] = []
+    real_load = torch.load
+
+    def _spy_load(path: Any, *, map_location: Any = None, weights_only: Any = False) -> Any:
+        seen_map_locations.append(map_location)
+        return real_load(path, map_location=map_location, weights_only=weights_only)
+
+    monkeypatch.setattr(torch, "load", _spy_load)
+
+    fake_detector = _FakeDetector()
+    loaded = load_checkpoint(ckpt_path, detector=fake_detector)  # type: ignore[arg-type]
+    assert seen_map_locations == ["cpu"]
+    assert fake_detector.loaded is not None
+    assert loaded["model_state_dict"]["weight"].item() == pytest.approx(1.0)
+
+    _restore_rng_state(torch, {"torch": rng_tensor.to(dtype=torch.int32)})
+
